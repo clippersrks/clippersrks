@@ -1,68 +1,7 @@
-[SETTINGS]
-{
-  "Name": "INE.com Login",
-  "SuggestedBots": 1,
-  "MaxCPM": 0,
-  "LastModified": "2025-12-01",
-  "AdditionalInfo": "INE Login Config with reCAPTCHA v2 Invisible",
-  "RequiredPlugins": [],
-  "Author": "Terry @ Terragon Labs",
-  "Version": "1.0",
-  "SaveEmptyCaptures": false,
-  "ContinueOnCustom": false,
-  "SaveHitsToTextFile": false,
-  "IgnoreResponseErrors": false,
-  "MaxRedirects": 8,
-  "NeedsProxies": false,
-  "OnlySocks": false,
-  "OnlySsl": false,
-  "MaxProxyUses": 0,
-  "BanProxyAfterGoodStatus": false,
-  "BanLoopEvasionOverride": -1,
-  "EncodeData": false,
-  "AllowedWordlist1": "",
-  "AllowedWordlist2": "",
-  "DataRules": [],
-  "CustomInputs": [],
-  "ForceHeadless": false,
-  "AlwaysOpen": false,
-  "AlwaysQuit": false,
-  "QuitOnBanRetry": false,
-  "AcceptInsecureCertificates": true,
-  "DisableNotifications": false,
-  "DisableImageLoading": false,
-  "DefaultProfileDirectory": false,
-  "CustomUserAgent": "",
-  "RandomUA": false,
-  "CustomCMDArgs": "",
-  "Title": "INE.com Login",
-  "IconPath": "Icon\\svn.ico",
-  "LicenseSource": null,
-  "Message": null,
-  "MessageColor": "#FFFF0000",
-  "InputRules": [],
-  "Config": null
-}
-
-[SCRIPT]
-#=========================================
-# INE.com Login Config
-# Target: https://my.ine.com/login
-# Authentication: https://uaa.ine.com/uaa/users/authenticate
-# Requires: reCAPTCHA v2 Invisible solver
-#=========================================
-
-# Set custom user agent
 SETGLOBALCOOKIE User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0
 
-#=========================================
-# STEP 1: Solve reCAPTCHA v2 Invisible
-#=========================================
 RECAPTCHA "https://my.ine.com/login" "6LeX7rYqAAAAAB1MIhaX_DUC3Xkkzwpm3V3tpwbm" -> VAR "captchaToken"
 
-#=========================================
-# STEP 2: Perform Login Request
-#=========================================
 REQUEST POST "https://uaa.ine.com/uaa/users/authenticate"
   CONTENT "{\"username\":\"<USER>\",\"password\":\"<PASS>\",\"captchaToken\":\"<captchaToken>\"}"
   CONTENTTYPE "application/json"
@@ -79,19 +18,11 @@ REQUEST POST "https://uaa.ine.com/uaa/users/authenticate"
 
 ENDREQUEST
 
-#=========================================
-# STEP 3: Parse Response for Success Indicators
-#=========================================
-# If login is successful, we expect to parse user data or session tokens
-# Attempting to parse common success fields (adjust based on actual success response)
 PARSE "<SOURCE>" JSON "user.id" -> CAP "userID"
 PARSE "<SOURCE>" JSON "access_token" -> CAP "accessToken"
 PARSE "<SOURCE>" JSON "user.email" -> CAP "userEmail"
 PARSE "<SOURCE>" JSON "user.name" -> CAP "userName"
 
-#=========================================
-# STEP 4: KeyCheck - Determine Success/Failure
-#=========================================
 KEYCHECK
   KEYCHAIN SUCCESS OR
     KEY "<RESPONSECODE>" EqualTo "200"
@@ -118,7 +49,3 @@ KEYCHECK
   KEYCHAIN CUSTOM OR
     KEY "<RESPONSECODE>" EqualTo "500"
     KEY "<SOURCE>" Contains "server error"
-
-#=========================================
-# Config Complete
-#=========================================
