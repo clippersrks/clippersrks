@@ -1,0 +1,87 @@
+# Basic Login Template
+# This template provides a foundation for creating login flows in LoliScript
+
+# === STEP 1: Load Login Page ===
+BLOCK:GET
+URL:https://example.com/login
+DESTINATION:LOGIN_PAGE
+
+# === STEP 2: Extract CSRF Token ===
+# Option 1: Extract from hidden input field
+BLOCK:PARSE
+SOURCE:{{RESPONSESOURCE}}
+REGEX:name="csrf_token" value="([^"]+)"
+DESTINATION:CSRF_TOKEN
+
+# Option 2: Extract from meta tag (alternative)
+# BLOCK:PARSE
+# SOURCE:{{RESPONSESOURCE}}
+# REGEX:<meta name="csrf-token" content="([^"]+)"
+# DESTINATION:CSRF_TOKEN
+
+# === STEP 3: Perform Login ===
+BLOCK:POST
+URL:https://example.com/login
+HEADERS:Content-Type: application/x-www-form-urlencoded|User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+CONTENT:username={{USERNAME}}&password={{PASSWORD}}&csrf_token={{CSRF_TOKEN}}
+DESTINATION:LOGIN_RESPONSE
+
+# === STEP 4: Check Response Code ===
+BLOCK:IF
+VARIABLE:{{RESPONSECODE}}
+OPERATOR:EQUALS
+VALUE:200
+THEN:CHECK_SUCCESS
+ELSE:LOGIN_FAILED
+
+# === STEP 5: Verify Login Success ===
+BLOCK:LABEL
+NAME:CHECK_SUCCESS
+
+# Extract session cookies
+BLOCK:SET
+VARIABLE:SESSION_COOKIES
+VALUE:{{RESPONSECOOKIES}}
+
+# Check for success indicators in response
+BLOCK:PARSE
+SOURCE:{{RESPONSESOURCE}}
+REGEX:(success|dashboard|welcome|logout|profile)
+DESTINATION:LOGIN_INDICATOR
+
+BLOCK:IF
+VARIABLE:{{LOGIN_INDICATOR}}
+OPERATOR:CONTAINS
+VALUE:success
+THEN:LOGIN_SUCCESS
+ELSE:LOGIN_FAILED
+
+# === STEP 6: Success Handler ===
+BLOCK:LABEL
+NAME:LOGIN_SUCCESS
+
+# Store session for future requests
+BLOCK:SET
+VARIABLE:AUTHENTICATED
+VALUE:true
+
+# Continue with authenticated requests here
+# BLOCK:GET
+# URL:https://example.com/dashboard
+# COOKIES:{{SESSION_COOKIES}}
+# DESTINATION:DASHBOARD
+
+# === STEP 7: Error Handler ===
+BLOCK:LABEL
+NAME:LOGIN_FAILED
+
+# Log error or handle failure
+BLOCK:SET
+VARIABLE:ERROR_MESSAGE
+VALUE:Login failed
+
+# Extract error message if available
+BLOCK:PARSE
+SOURCE:{{RESPONSESOURCE}}
+REGEX:<div class="error">([^<]+)</div>
+DESTINATION:ERROR_MESSAGE

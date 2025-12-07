@@ -1,0 +1,76 @@
+# JSON API Template
+# For working with REST APIs that return JSON
+
+# === STEP 1: Authenticate (if required) ===
+BLOCK:POST
+URL:https://api.example.com/auth/login
+HEADERS:Content-Type: application/json|Accept: application/json
+CONTENT:{"username":"{{USERNAME}}","password":"{{PASSWORD}}"}
+DESTINATION:AUTH_RESPONSE
+
+# === STEP 2: Extract Token from JSON Response ===
+# Using JSONPath (if supported) or regex
+BLOCK:PARSE
+SOURCE:{{RESPONSEBODY}}
+REGEX:"token":"([^"]+)"
+DESTINATION:API_TOKEN
+
+# Alternative: Extract access_token
+BLOCK:PARSE
+SOURCE:{{RESPONSEBODY}}
+REGEX:"access_token":"([^"]+)"
+DESTINATION:API_TOKEN
+
+# === STEP 3: Make Authenticated API Request ===
+BLOCK:GET
+URL:https://api.example.com/user/profile
+HEADERS:Authorization: Bearer {{API_TOKEN}}|Accept: application/json
+DESTINATION:PROFILE_RESPONSE
+
+# === STEP 4: Parse JSON Response ===
+# Extract user ID
+BLOCK:PARSE
+SOURCE:{{RESPONSEBODY}}
+REGEX:"id":(\d+)
+DESTINATION:USER_ID
+
+# Extract email
+BLOCK:PARSE
+SOURCE:{{RESPONSEBODY}}
+REGEX:"email":"([^"]+)"
+DESTINATION:USER_EMAIL
+
+# Extract name
+BLOCK:PARSE
+SOURCE:{{RESPONSEBODY}}
+REGEX:"name":"([^"]+)"
+DESTINATION:USER_NAME
+
+# === STEP 5: Make Additional API Calls ===
+BLOCK:GET
+URL:https://api.example.com/user/{{USER_ID}}/data
+HEADERS:Authorization: Bearer {{API_TOKEN}}|Accept: application/json
+DESTINATION:USER_DATA
+
+# === STEP 6: Handle Pagination (if needed) ===
+BLOCK:PARSE
+SOURCE:{{RESPONSEBODY}}
+REGEX:"next_page":"([^"]+)"
+DESTINATION:NEXT_PAGE_URL
+
+BLOCK:IF
+VARIABLE:{{NEXT_PAGE_URL}}
+OPERATOR:NOT_EQUALS
+VALUE:
+THEN:FETCH_NEXT_PAGE
+ELSE:COMPLETE
+
+BLOCK:LABEL
+NAME:FETCH_NEXT_PAGE
+BLOCK:GET
+URL:{{NEXT_PAGE_URL}}
+HEADERS:Authorization: Bearer {{API_TOKEN}}
+DESTINATION:NEXT_PAGE_DATA
+
+BLOCK:LABEL
+NAME:COMPLETE

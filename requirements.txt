@@ -1,0 +1,12 @@
+# Python Requirements for LoliScript Tools
+# No external dependencies required - uses only Python standard library
+
+# Optional: For enhanced JSON handling (if needed)
+# json5>=0.9.0
+
+# Optional: For better regex support (if needed)
+# regex>=2023.0.0
+
+# Note: The current tools use only Python standard library
+# Install with: pip install -r requirements.txt
+# (Currently no packages needed, but file is here for future dependencies)
