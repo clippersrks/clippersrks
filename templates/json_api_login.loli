@@ -1,0 +1,66 @@
+# ============================================
+# JSON API Login Template
+# ============================================
+# Target: REST API with JSON authentication
+# Type: JSON POST request
+# ============================================
+
+# Step 1: Submit login request to API endpoint
+REQUEST POST "https://api.TARGET.com/v1/auth/login"
+  HEADER "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  HEADER "Accept: application/json, text/plain, */*"
+  HEADER "Accept-Language: en-US,en;q=0.9"
+  HEADER "Accept-Encoding: gzip, deflate, br"
+  HEADER "Content-Type: application/json"
+  HEADER "Origin: https://TARGET.com"
+  HEADER "Referer: https://TARGET.com/login"
+  HEADER "Sec-Fetch-Dest: empty"
+  HEADER "Sec-Fetch-Mode: cors"
+  HEADER "Sec-Fetch-Site: same-site"
+  CONTENT "{\"email\":\"<USER>\",\"password\":\"<PASS>\"}"
+
+# Step 2: Parse response data
+PARSE "<SOURCE>" Json "$.access_token" -> VAR "TOKEN"
+PARSE "<SOURCE>" Json "$.refresh_token" -> VAR "REFRESH"
+PARSE "<SOURCE>" Json "$.user.id" -> VAR "USERID"
+PARSE "<SOURCE>" Json "$.user.email" -> VAR "EMAIL"
+
+# Step 3 (Optional): Make authenticated request to get more data
+IF "<TOKEN>" DoesNotContain ""
+  REQUEST GET "https://api.TARGET.com/v1/user/profile"
+    HEADER "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    HEADER "Accept: application/json"
+    HEADER "Authorization: Bearer <TOKEN>"
+  
+  # Parse profile data
+  PARSE "<SOURCE>" Json "$.name" -> CAP "Name"
+  PARSE "<SOURCE>" Json "$.email" -> CAP "Email"
+  PARSE "<SOURCE>" Json "$.balance" -> CAP "Balance"
+  PARSE "<SOURCE>" Json "$.subscription" -> CAP "Plan"
+ENDIF
+
+# Step 4: Determine result
+KEYCHECK
+  KEYCHAIN SUCCESS OR
+    KEY "<RESPONSECODE>" EqualTo "200"
+    KEY "<SOURCE>" Contains "access_token"
+    KEY "<SOURCE>" Contains "\"token\":"
+  KEYCHAIN FAILURE OR
+    KEY "<RESPONSECODE>" EqualTo "401"
+    KEY "<RESPONSECODE>" EqualTo "400"
+    KEY "<SOURCE>" Contains "invalid"
+    KEY "<SOURCE>" Contains "unauthorized"
+    KEY "<SOURCE>" Contains "incorrect"
+    KEY "<SOURCE>" Contains "\"error\":"
+  KEYCHAIN CUSTOM "2FA" OR
+    KEY "<SOURCE>" Contains "2fa_required"
+    KEY "<SOURCE>" Contains "mfa_required"
+    KEY "<SOURCE>" Contains "verification_required"
+  KEYCHAIN BAN OR
+    KEY "<RESPONSECODE>" EqualTo "403"
+    KEY "<SOURCE>" Contains "account_locked"
+    KEY "<SOURCE>" Contains "suspended"
+  KEYCHAIN RETRY OR
+    KEY "<RESPONSECODE>" EqualTo "429"
+    KEY "<RESPONSECODE>" EqualTo "503"
+    KEY "<SOURCE>" Contains "rate_limit"

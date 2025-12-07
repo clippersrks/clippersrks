@@ -1,0 +1,52 @@
+# ============================================
+# OAuth Token Login Template
+# ============================================
+# Target: OAuth 2.0 password grant flow
+# Type: Token-based authentication
+# ============================================
+
+# Step 1: Request access token
+REQUEST POST "https://auth.TARGET.com/oauth/token"
+  HEADER "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  HEADER "Accept: application/json"
+  HEADER "Accept-Language: en-US,en;q=0.9"
+  HEADER "Content-Type: application/x-www-form-urlencoded"
+  HEADER "Origin: https://TARGET.com"
+  CONTENT "grant_type=password&username=<USER>&password=<PASS>&client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET"
+
+# Step 2: Parse token response
+PARSE "<SOURCE>" Json "$.access_token" -> VAR "ACCESS_TOKEN"
+PARSE "<SOURCE>" Json "$.refresh_token" -> VAR "REFRESH_TOKEN"
+PARSE "<SOURCE>" Json "$.token_type" -> VAR "TOKEN_TYPE"
+PARSE "<SOURCE>" Json "$.expires_in" -> VAR "EXPIRES"
+
+# Step 3: Use token for authenticated request
+IF "<ACCESS_TOKEN>" DoesNotContain ""
+  REQUEST GET "https://api.TARGET.com/v1/me"
+    HEADER "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+    HEADER "Accept: application/json"
+    HEADER "Authorization: <TOKEN_TYPE> <ACCESS_TOKEN>"
+  
+  # Capture user data
+  PARSE "<SOURCE>" Json "$.id" -> CAP "UserID"
+  PARSE "<SOURCE>" Json "$.email" -> CAP "Email"
+  PARSE "<SOURCE>" Json "$.name" -> CAP "Name"
+ENDIF
+
+# Step 4: Determine result
+KEYCHECK
+  KEYCHAIN SUCCESS OR
+    KEY "<SOURCE>" Contains "access_token"
+    KEY "<RESPONSECODE>" EqualTo "200"
+  KEYCHAIN FAILURE OR
+    KEY "<SOURCE>" Contains "invalid_grant"
+    KEY "<SOURCE>" Contains "invalid_credentials"
+    KEY "<SOURCE>" Contains "unauthorized"
+    KEY "<RESPONSECODE>" EqualTo "401"
+    KEY "<RESPONSECODE>" EqualTo "400"
+  KEYCHAIN BAN OR
+    KEY "<SOURCE>" Contains "account_locked"
+    KEY "<RESPONSECODE>" EqualTo "403"
+  KEYCHAIN RETRY OR
+    KEY "<RESPONSECODE>" EqualTo "429"
+    KEY "<RESPONSECODE>" EqualTo "503"

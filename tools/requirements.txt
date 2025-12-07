@@ -1,0 +1,7 @@
+# Requirements for HAR to LoliScript Tools
+# These tools use only Python standard library, no external dependencies required.
+
+# Optional dependencies for enhanced functionality:
+# requests>=2.28.0      # For testing generated configs
+# colorama>=0.4.6       # For colored terminal output
+# rich>=13.0.0          # For enhanced terminal formatting
